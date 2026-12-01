@@ -40,6 +40,12 @@ class NotificationService(Service):
     def get_count(self, title: str = None, meta_data: dict = None, project_id: int = DEFAULT_PROJECT_ID):
         return self._notification_data_access.get_count(title, meta_data, project_id)
 
+    # The notifications newer than the newest one the user read, as `all` marks them. Uncached: every new
+    # notification changes the count of every user of its project.
+    @ResultToDict()
+    def get_unread_count(self, user_id: int, project_id: int = DEFAULT_PROJECT_ID):
+        return self._notification_data_access.get_unread_count(user_id, project_id)
+
     def delete_by_project_id(self, project_id: int):
         self._notification_data_access.delete_by_project_id(project_id)
 

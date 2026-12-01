@@ -41,6 +41,15 @@ class NotificationDataAccess(CRUDSoftDeleteDataAccess):
             query = self._build_filters_query(query, title, meta_data)
             return query.count()
 
+    def get_unread_count(self, user_id: int, project_id: int):
+        with self._db.get() as session:
+            return session.query(Notification).join(
+                UserNotification, UserNotification.user_id == user_id
+            ).filter(
+                Notification.project_id == project_id,
+                Notification.id > UserNotification.notification_id
+            ).count()
+
     def delete_by_project_id(self, project_id: int):
         with self._db.get() as session:
             session.query(UserNotification).filter(
