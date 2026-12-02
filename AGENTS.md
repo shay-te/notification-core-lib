@@ -43,7 +43,23 @@ neutral default. The full rule is the "this library is AGNOSTIC" block in
 
 ## notification-core-lib-specific notes
 
-_Nothing yet. Record lessons that are specific to **this** library here._
+- **Read state is one marker per user, not a flag per notification.** `user_notification` holds the newest
+  notification id the user read; `read(user_id, notification_id)` only moves it forward, so reading the newest
+  notification reads every older one. `all` marks a row `is_read` when its id is at or below the marker, and
+  `get_unread_count` counts the rows above it, unfiltered by `all`'s title and `meta_data` filters. A user with no
+  marker reads every row as read and has no unread ones. The marker is not per project: reading in one project marks
+  the older notifications of the user's other projects read too.
+- `get_unread_count` is uncached: a new notification changes the count of every user of its project, which no
+  invalidation can reach.
+
+## Helper map
+
+No `helpers.py` or `*_helper.py` yet. The constants other modules import live in `constants/core_lib_constants.py`:
+
+- `CACHE` — the cache handler name every `@Cache` here uses.
+- `NOTIFICATION_CORE_LIB_NAME` — the observer name `@Observe` fires `EVENT_NOTIFICATION_CREATED` under.
+- `DEFAULT_PROJECT_ID` — the project a call names when it names none.
+- `PER_PAGE_NOTIFICATIONS` — the rows one `all` page holds (`start_row` pages it).
 
 _Anything generic — a rule every core-lib should follow — belongs in
 `core-lib/AGENTS.md` instead, so every core-lib inherits it. If you catch
