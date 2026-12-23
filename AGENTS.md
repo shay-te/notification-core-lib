@@ -51,6 +51,9 @@ neutral default. The full rule is the "this library is AGNOSTIC" block in
   the older notifications of the user's other projects read too.
 - `get_unread_count` is uncached: a new notification changes the count of every user of its project, which no
   invalidation can reach.
+- The title filter of `all` / `get_count`: each word of `title` is in a value (never a key) of `meta_data[TITLE_PARAMS_KEY]`
+  or in the title: the stored one with `titles=None`, else one of `titles[word]`. A host whose titles are translation
+  keys sends `titles` as `{word: the keys whose wording holds it}`.
 
 ## Helper map
 
@@ -60,6 +63,7 @@ No `helpers.py` or `*_helper.py` yet. The constants other modules import live in
 - `NOTIFICATION_CORE_LIB_NAME` — the observer name `@Observe` fires `EVENT_NOTIFICATION_CREATED` under.
 - `DEFAULT_PROJECT_ID` — the project a call names when it names none.
 - `PER_PAGE_NOTIFICATIONS` — the rows one `all` page holds (`start_row` pages it).
+- `TITLE_PARAMS_KEY` — the `meta_data` key holding the values a title is filled with; the `title` filter searches them.
 
 _Anything generic — a rule every core-lib should follow — belongs in
 `core-lib/AGENTS.md` instead, so every core-lib inherits it. If you catch
