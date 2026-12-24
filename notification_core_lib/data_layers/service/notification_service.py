@@ -33,12 +33,12 @@ class NotificationService(Service):
         pass
 
     @ResultToDict()
-    def all(self, title: str = None, meta_data: dict = None, user_id: int = None, project_id: int = DEFAULT_PROJECT_ID, start_row: int = 0, titles: dict = None):
-        return self._notification_data_access.all(title, meta_data, user_id, project_id, start_row, PER_PAGE_NOTIFICATIONS, titles)
+    def all(self, title: str = None, meta_data: dict = None, user_id: int = None, project_id: int = DEFAULT_PROJECT_ID, start_row: int = 0):
+        return self._notification_data_access.all(title, meta_data, user_id, project_id, start_row, PER_PAGE_NOTIFICATIONS)
 
     @ResultToDict()
-    def get_count(self, title: str = None, meta_data: dict = None, project_id: int = DEFAULT_PROJECT_ID, titles: dict = None):
-        return self._notification_data_access.get_count(title, meta_data, project_id, titles)
+    def get_count(self, title: str = None, meta_data: dict = None, project_id: int = DEFAULT_PROJECT_ID):
+        return self._notification_data_access.get_count(title, meta_data, project_id)
 
     # The notifications newer than the newest one the user read, as `all` marks them. Uncached: every new
     # notification changes the count of every user of its project.

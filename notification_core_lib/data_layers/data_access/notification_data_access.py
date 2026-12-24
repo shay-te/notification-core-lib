@@ -18,7 +18,7 @@ class NotificationDataAccess(CRUDSoftDeleteDataAccess):
         self.logger = logging.getLogger(self.__class__.__name__)
         self._db = db
 
-    def all(self, title: str, meta_data: dict, user_id: int, project_id: int, start_row: int, result_per_page: int, titles: dict):
+    def all(self, title: str, meta_data: dict, user_id: int, project_id: int, start_row: int, result_per_page: int):
         with self._db.get() as session:
             query = session.query(
                 *list(Notification.__table__.columns),
@@ -33,13 +33,13 @@ class NotificationDataAccess(CRUDSoftDeleteDataAccess):
                     UserNotification.notification_id.isnot(None)
                 )
             ).filter(Notification.project_id == project_id)
-            query = self._build_filters_query(query, title, meta_data, titles)
+            query = self._build_filters_query(query, title, meta_data)
             return query.order_by(Notification.id.desc()).offset(start_row).limit(result_per_page).all()
 
-    def get_count(self, title: str, meta_data: dict, project_id: int, titles: dict):
+    def get_count(self, title: str, meta_data: dict, project_id: int):
         with self._db.get() as session:
             query = session.query(Notification).filter(Notification.project_id == project_id)
-            query = self._build_filters_query(query, title, meta_data, titles)
+            query = self._build_filters_query(query, title, meta_data)
             return query.count()
 
     def get_unread_count(self, user_id: int, project_id: int):
@@ -62,18 +62,12 @@ class NotificationDataAccess(CRUDSoftDeleteDataAccess):
                 Notification.project_id == project_id, Notification.deleted_at.is_(None)
             ).update({Notification.deleted_at.key: datetime.utcnow()}, synchronize_session=False)
 
-    # Each word of `title` is in a title param value or in the title: the stored one, or with `titles` ({word: titles
-    # holding it}) one of the word's titles.
-    def _build_filters_query(self, query, title: str, meta_data: dict, titles: dict):
-        words = title.split() if title else []
-        if words:
+    # The typed title is in the stored title or in one of the values the title is filled with.
+    def _build_filters_query(self, query, title: str, meta_data: dict):
+        if title:
             title_params = func.jsonb_each_text(cast(Notification.meta_data, JSONB)[TITLE_PARAMS_KEY]).table_valued('key', 'value')
-            word_conditions = []
-            for word in words:
-                value_match = exists(select(1).select_from(title_params).where(title_params.c.value.ilike(f'%{word}%')).correlate(Notification))
-                title_match = Notification.title.ilike(f'%{word}%') if titles is None else Notification.title.in_(titles.get(word, []))
-                word_conditions.append(or_(value_match, title_match))
-            query = query.filter(and_(*word_conditions))
+            title_param_match = exists(select(1).select_from(title_params).where(title_params.c.value.ilike(f'%{title}%')).correlate(Notification))
+            query = query.filter(or_(Notification.title.ilike(f'%{title}%'), title_param_match))
         if meta_data:
             query = query.filter(cast(Notification.meta_data, JSONB).contains(meta_data))
 
