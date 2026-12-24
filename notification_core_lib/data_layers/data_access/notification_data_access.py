@@ -2,11 +2,10 @@ import logging
 from datetime import datetime
 
 from core_lib.connection.sql_alchemy_connection_factory import SqlAlchemyConnectionFactory
-from sqlalchemy import cast, case, and_, or_, exists, func, select
+from sqlalchemy import cast, case, and_, or_, Text
 from sqlalchemy.dialects.postgresql import JSONB
 
 from core_lib.data_layers.data_access.db.crud.crud_soft_data_access import CRUDSoftDeleteDataAccess
-from notification_core_lib.constants.core_lib_constants import TITLE_PARAMS_KEY
 from notification_core_lib.data_layers.data.db.entities.notification import Notification
 from notification_core_lib.data_layers.data.db.entities.user_notification import UserNotification
 
@@ -62,12 +61,11 @@ class NotificationDataAccess(CRUDSoftDeleteDataAccess):
                 Notification.project_id == project_id, Notification.deleted_at.is_(None)
             ).update({Notification.deleted_at.key: datetime.utcnow()}, synchronize_session=False)
 
-    # The typed title is in the stored title or in one of the values the title is filled with.
+    # `title` is searched in the title and in the whole `meta_data`, read as JSONB: JSON text keeps non-English letters escaped.
     def _build_filters_query(self, query, title: str, meta_data: dict):
         if title:
-            title_params = func.jsonb_each_text(cast(Notification.meta_data, JSONB)[TITLE_PARAMS_KEY]).table_valued('key', 'value')
-            title_param_match = exists(select(1).select_from(title_params).where(title_params.c.value.ilike(f'%{title}%')).correlate(Notification))
-            query = query.filter(or_(Notification.title.ilike(f'%{title}%'), title_param_match))
+            meta_data_text = cast(cast(Notification.meta_data, JSONB), Text)
+            query = query.filter(or_(Notification.title.ilike(f'%{title}%'), meta_data_text.ilike(f'%{title}%')))
         if meta_data:
             query = query.filter(cast(Notification.meta_data, JSONB).contains(meta_data))
 
