@@ -2,7 +2,7 @@ import logging
 from datetime import datetime
 
 from core_lib.connection.sql_alchemy_connection_factory import SqlAlchemyConnectionFactory
-from sqlalchemy import cast, case, and_
+from sqlalchemy import cast, case, and_, or_, Text
 from sqlalchemy.dialects.postgresql import JSONB
 
 from core_lib.data_layers.data_access.db.crud.crud_soft_data_access import CRUDSoftDeleteDataAccess
@@ -61,9 +61,11 @@ class NotificationDataAccess(CRUDSoftDeleteDataAccess):
                 Notification.project_id == project_id, Notification.deleted_at.is_(None)
             ).update({Notification.deleted_at.key: datetime.utcnow()}, synchronize_session=False)
 
+    # `title` is searched in the title and in the whole `meta_data`, read as JSONB: JSON text keeps non-English letters escaped.
     def _build_filters_query(self, query, title: str, meta_data: dict):
         if title:
-            query = query.filter(Notification.title.ilike(f'%{title}%'))
+            meta_data_text = cast(cast(Notification.meta_data, JSONB), Text)
+            query = query.filter(or_(Notification.title.ilike(f'%{title}%'), meta_data_text.ilike(f'%{title}%')))
         if meta_data:
             query = query.filter(cast(Notification.meta_data, JSONB).contains(meta_data))
 

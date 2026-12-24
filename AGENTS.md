@@ -51,6 +51,9 @@ neutral default. The full rule is the "this library is AGNOSTIC" block in
   the older notifications of the user's other projects read too.
 - `get_unread_count` is uncached: a new notification changes the count of every user of its project, which no
   invalidation can reach.
+- The `title` filter of `all` / `get_count` is one simple case-insensitive match: the typed text is in the stored title
+  or anywhere in `meta_data`, as text. The host decides what `meta_data` holds, so no key of it is named here, in a
+  constant or a query; no word splitting, and no second title parameter beside it (operator).
 
 ## Helper map
 
